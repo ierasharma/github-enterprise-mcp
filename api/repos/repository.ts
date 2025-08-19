@@ -5,7 +5,8 @@ import {
   GitHubContent,
   CreateRepoOptions,
   UpdateRepoOptions,
-  GitHubUser
+  GitHubUser,
+  CompareBranch
 } from './types.js';
 
 /**
@@ -183,4 +184,13 @@ export class RepositoryAPI {
       }
     });
   }
+
+    /**
+   * get difference in 2 branches
+   */
+  async compareBranch(owner: string, repo: string, base:string, head:string): Promise<CompareBranch> {
+    console.log(" ---- in api compareBranch --- ")
+    return this.client.get<CompareBranch>(`repos/${owner}/${repo}/compare/${base}...${head}`);
+  }
+  
 } 

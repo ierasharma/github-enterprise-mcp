@@ -130,3 +130,39 @@ export interface UpdateRepoOptions {
   delete_branch_on_merge?: boolean;
   archived?: boolean;
 } 
+
+export interface CompareBranch {
+  url: string,
+  html_url: string,
+  permalink_url: string,
+  diff_url: string,
+  patch_url: string,
+  status:string,
+  ahead_by: number,
+  behind_by: number,
+  total_commits: number,
+  commits: [{
+    url: string
+    sha: string
+    html_url:string
+    commit: {
+      url:string,
+      message: string
+      author: {
+        name: string,
+        email: string,
+        date: string,
+      },
+    }
+  }],
+  files: [{
+    sha: string,
+    filename: string,
+    status: string,
+    additions: number,
+    deletions: number,
+    changes: number,
+    raw_url: string,
+    patch: string,
+}],
+}

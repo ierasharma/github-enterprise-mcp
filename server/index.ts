@@ -2147,6 +2147,185 @@ export async function startServer(options: GitHubServerOptions = {}): Promise<vo
     }
   );
 
+      // PR get files tool
+  server.tool(
+    "get-pull-request-files",
+    {
+      owner: z.string().describe("Repository owner (user or organization)"),
+      repo: z.string().describe("Repository name"),
+      pull_number: z.number().describe("Pull request number"),
+    },
+    async ({ owner, repo, pull_number}) => {
+      try {
+        // Parameter validation
+        if (!owner || typeof owner !== 'string' || owner.trim() === '') {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "Error: Repository owner (owner) is required."
+              }
+            ],
+            isError: true
+          };
+        }
+
+        if (!repo || typeof repo !== 'string' || repo.trim() === '') {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "Error: Repository name (repo) is required."
+              }
+            ],
+            isError: true
+          };
+        }
+
+        if (!pull_number || typeof pull_number !== 'number') {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "Error: Pull request number (pull_number) is required."
+              }
+            ],
+            isError: true
+          };
+        }
+
+        const PRFIles = await context.pulls.GetPullRequestFiles(context.client, {
+          owner,
+          repo,
+          pull_number
+        });
+                // Format PR info for better readability
+        const formattedPRFiles = PRFIles.map(prFile => ({
+          sha: prFile.sha,
+          filename: prFile.filename,
+          status: prFile.status,
+          additions: prFile.additions,
+          deletions: prFile.deletions,
+          changes: prFile.changes,
+          raw_url: prFile.raw_url,
+          patch: prFile.patch,
+        }));
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Files changed in Pull requests number ${pull_number} in repository '${owner}/${repo}' are : (${PRFIles.length}):\n\n${JSON.stringify(formattedPRFiles, null, 2)}`
+            }
+          ]
+        };
+      } catch (error: any) {
+        console.error('Error getting pull request files:', error);
+        return {
+          content: [
+            {
+              type: "text",
+              text: `An error occurred while getting pull request files: ${error.message}`
+            }
+          ],
+          isError: true
+        };
+      }
+    }
+  );
+  // Repository update tool
+  server.tool(
+    "compare-branches",
+    {
+      owner: z.string().min(1).describe("Repository owner"),
+      repo: z.string().min(1).describe("Repository name"),
+      base: z.string().min(1).describe("compare from branch"),
+      head: z.string().min(1).describe("compared to branch"),
+    },
+    async ({ owner, repo,base, head }) => {
+      try {
+        // Parameter validation
+        if (!owner || typeof owner !== 'string' || owner.trim() === '') {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "Repository owner is required."
+              }
+            ]
+          };
+        }
+
+        if (!repo || typeof repo !== 'string' || repo.trim() === '') {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "Repository name is required."
+              }
+            ]
+          };
+        }
+
+      if (!base || typeof base !== 'string' || base.trim() === '') {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "base branch name to compare from is required."
+              }
+            ]
+          };
+        }
+
+      if (!head || typeof head !== 'string' || head.trim() === '') {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "head branch name to compare to is required."
+              }
+            ]
+          };
+        }
+
+        const results = await context.repository.compareBranch(owner, repo, base, head);
+        const formattedFiles = results.files.map(prFile => ({
+          sha: prFile.sha,
+          filename: prFile.filename,
+          status: prFile.status,
+          additions: prFile.additions,
+          deletions: prFile.deletions,
+          changes: prFile.changes,
+          raw_url: prFile.raw_url,
+          patch: prFile.patch,
+        }));
+          const formattedCommits = results.commits.map(commit => ({
+          sha: commit.sha,
+          commit: commit.commit,
+          url: commit.url,
+        }));
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Successfully fetched difference between base branch : ${base} and head branch : ${head} with details :\nstatus as ${results?.status}, \n head is ahead by: ${results?.ahead_by}, \n head is behind by: ${results?.behind_by}, \ntotal commits: ${results.total_commits} , \n\n${JSON.stringify(formattedCommits, null, 2)} and files changed : \n\n${JSON.stringify(formattedFiles, null, 2)}`
+            }
+          ]
+        };
+      } catch (error: any) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Error updating repository: ${error.message}`
+            }
+          ]
+        };
+      }
+    }
+  );
+  
   // Server start
   if (options.transport === 'http') {
     // Using HTTP transport

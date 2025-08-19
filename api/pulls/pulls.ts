@@ -10,7 +10,8 @@ import {
   CreatePullRequestParams,
   UpdatePullRequestParams,
   MergePullRequestParams,
-  MergePullRequestResponse
+  MergePullRequestResponse,
+  GetPullRequestFilesResponse
 } from './types.js';
 
 /**
@@ -103,5 +104,23 @@ export async function mergePullRequest(
   return client.put<MergePullRequestResponse>(
     `/repos/${owner}/${repo}/pulls/${pull_number}/merge`,
     data
+  );
+} 
+
+/**
+ * get pull request files
+ * @param client GitHub client instance
+ * @param params Request parameters
+ * @returns Merge result
+ */
+export async function GetPullRequestFiles(
+  client: GitHubClient,
+  params: MergePullRequestParams
+): Promise<GetPullRequestFilesResponse[]> {
+  console.log(" ---- in api getpullrequestfiles --- ")
+  const { owner, repo, pull_number } = params;
+  
+  return client.get<GetPullRequestFilesResponse[]>(
+    `/repos/${owner}/${repo}/pulls/${pull_number}/files`
   );
 } 
